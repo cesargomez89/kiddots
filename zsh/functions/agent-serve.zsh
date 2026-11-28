@@ -35,8 +35,9 @@
 function agent-serve-64k() {
   local model="unsloth/gemma-4-26B-A4B-it-qat-GGUF:UD-Q4_K_XL"
   local port="${1:-8082}"
+  local server="${UNSLOTH_LLAMA_SERVER:-$HOME/.unsloth/llama.cpp/build/bin/llama-server}"
 
-  llama-server \
+  "$server" \
     -hf "$model" \
     --port "$port" \
     -fitt 1024 \
@@ -66,8 +67,9 @@ function agent-serve-64k() {
 function agent-serve-128k() {
   local model="unsloth/gemma-4-26B-A4B-it-qat-GGUF:UD-Q4_K_XL"
   local port="${1:-8082}"
+  local server="${UNSLOTH_LLAMA_SERVER:-$HOME/.unsloth/llama.cpp/build/bin/llama-server}"
 
-  llama-server \
+  "$server" \
     -hf "$model" \
     --port "$port" \
     -fitt 1024 \
