@@ -12,11 +12,8 @@
       "serverUrl": "https://mcp.datadoghq.com/v1/mcp?toolsets=core,dashboards,alerting,apm,error-tracking,rum,ddsql,software-delivery"
     },
     "llm_wiki": {
-      "args": [
-        "llm-wiki-mcp",
-        "serve"
-      ],
-      "command": "uvx",
+      "args": ["serve"],
+      "command": "llm-wiki-mcp",
       "env": {
         "WIKI_ROOT": "/Users/cesar/scribdinc/scribd-wiki"
       }

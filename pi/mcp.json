@@ -20,13 +20,10 @@
     },
     "llm_wiki": {
       "type": "stdio",
-      "command": "uvx",
-      "args": [
-        "llm-wiki-mcp",
-        "serve"
-      ],
+      "command": "llm-wiki-mcp",
+      "args": ["serve"],
       "env": {
-        "WIKI_ROOT": "${WIKI_ROOT}"
+        "WIKI_ROOT": "/Users/cesar/scribdinc/scribd-wiki"
       }
     },
     "sentry": {
