@@ -37,9 +37,11 @@ Personal setup. Recommend improvements to the user when you spot them.
 - NixOS and macOS nix flake OS level config: `~/projects/dotflakes`.
 - ai-market skills: personal user skills, edit only in `~/projects/ai-market`.
 - llm-wiki-mcp: wiki mcp, edit only in `~/projects/llm-wiki-mcp`.
+- Known wikis: `~/scribdinc/scribd-wiki`, `~/projects/botin-wiki`, `~/projects/trading-harness-wiki`. Template: `~/projects/wiki-template`.
+- Wiki rules MUST match across the known wikis and the template (only title, intro and domain terms differ). When a change alters how a wiki works (AGENTS.md, WORKFLOWS.md, lint rules or limits in llm-wiki-mcp), update the template first, then apply the same edit to every known wiki.
 
 ## MCP and data tools
-- LLM Wiki MCP: before investigating a bug, ticket or unfamiliar code, check it first. Use `find_by_id` for ticket or Sentry IDs (PAY-*, RAILS-*), `search` for keywords, `read_index` to browse, `read_page` to read.
+- LLM Wiki MCP: before investigating a bug, ticket or unfamiliar code, check it first. Use `find_by_id` for ticket or Sentry IDs (PAY-*, RAILS-*), `search` for keywords, `list_pages(category=...)` to browse, `read_page` to read. Never `read_index`: it is large and grows with the wiki.
 - Skills auto-write investigations and plans. Write concepts, decisions and tool docs manually: `write_page` + `add_index_entry` + `append_log` + `add_external_ref`, and `create_adr` for decisions.
 - Never reference the wiki in anything that leaves the session. Other people have no context for it.
 - Databricks SQL: use ai-market `scripts/dbsql.sh` (read-only, CLI only, no MCP) with `$DATABRICKS_PROFILE` and `$DATABRICKS_CATALOG`, never hardcoded catalogs. Data lags ~24h. Expired login: `databricks auth login --profile $DATABRICKS_PROFILE`. On timeout never retry: use `WHERE id IN (...)` or bound by `created_at`.
