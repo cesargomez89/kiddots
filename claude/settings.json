@@ -1,7 +1,4 @@
 {
-  "env": {
-    "WIKI_ROOT": "~/scribdinc/scribd-wiki"
-  },
   "permissions": {
     "deny": [
       "Skill(migrate-quick-notify)",
