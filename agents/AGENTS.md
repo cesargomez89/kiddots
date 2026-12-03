@@ -37,7 +37,7 @@ Personal setup. Recommend improvements to the user when you spot them.
 - NixOS and macOS nix flake OS level config: `~/projects/dotflakes`.
 - ai-market skills: personal user skills, edit only in `~/projects/ai-market`.
 - llm-wiki-mcp: wiki mcp, edit only in `~/projects/llm-wiki-mcp`.
-- Known wikis: `~/scribdinc/scribd-wiki`, `~/projects/botin-wiki`, `~/projects/trading-harness-wiki`. Template: `~/projects/wiki-template`.
+- Wiki: Template: `~/projects/wiki-template`.
 - Wiki rules MUST match across the known wikis and the template (only title, intro and domain terms differ). When a change alters how a wiki works (AGENTS.md, WORKFLOWS.md, lint rules or limits in llm-wiki-mcp), update the template first, then apply the same edit to every known wiki.
 
 ## MCP and data tools
