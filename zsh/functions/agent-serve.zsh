@@ -87,9 +87,17 @@ function _agent_serve_inkling() {
     --min-p 0.0
 }
 
-# Default: 64k leaves ~1.4 GB VRAM free on a 16 GB RX 9070 XT (128k leaves ~330 MiB).
-function agent-serve() { _agent_serve_inkling 65536 "$@" }
+# Usage: agent-serve [64k|128k|<N>k] [port]   (default: 64k, port 8082)
+# 64k leaves ~1.4 GB VRAM free on a 16 GB RX 9070 XT; 128k leaves ~330 MiB.
+function agent-serve() {
+  local ctx=65536
+  if [[ "$1" =~ '^([0-9]+)k$' ]]; then
+    ctx=$(( match[1] * 1024 ))
+    shift
+  fi
+  _agent_serve_inkling "$ctx" "$@"
+}
 
-function agent-serve-64k() { _agent_serve_inkling 65536 "$@" }
+function agent-serve-64k() { agent-serve 64k "$@" }
 
-function agent-serve-128k() { _agent_serve_inkling 131072 "$@" }
+function agent-serve-128k() { agent-serve 128k "$@" }
