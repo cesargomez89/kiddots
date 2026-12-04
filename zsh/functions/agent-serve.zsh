@@ -32,65 +32,64 @@
 #     --top-k 64
 # }
 
-function agent-serve-64k() {
-  local model="unsloth/gemma-4-26B-A4B-it-qat-GGUF:UD-Q4_K_XL"
-  local port="${1:-8082}"
+# Runs Unsloth's prebuilt llama-server. On NixOS the generic Linux binary cannot
+# start without nix-ld, so fall back to the Nix glibc loader. ggml finds its
+# backend .so files next to the loader unless we run from the bin directory.
+# Cleaner fix: enable programs.nix-ld in dotflakes, then the fallback is unused.
+function _unsloth_llama_server() {
   local server="${UNSLOTH_LLAMA_SERVER:-$HOME/.unsloth/llama.cpp/build/bin/llama-server}"
+  local bin="${server:h}"
 
-  "$server" \
+  if "$server" --version >/dev/null 2>&1; then
+    (cd "$bin" && "$server" "$@")
+    return
+  fi
+
+  local glibc gcclib
+  glibc="$(nix eval --raw nixpkgs#glibc.outPath)" || return 1
+  gcclib="$(nix eval --raw nixpkgs#stdenv.cc.cc.lib.outPath)" || return 1
+  (cd "$bin" && "$glibc/lib/ld-linux-x86-64.so.2" \
+    --library-path "$bin:$gcclib/lib:$glibc/lib:/run/opengl-driver/lib" \
+    "$server" "$@")
+}
+
+# Inkling 2 Mini (26B MoE, 5.4B active) from the local HF cache.
+# Cached quant is UD-IQ3_XXS; the docs recommend UD-Q4_K_XL. To switch, change
+# the tag below (it downloads on first run, drop --offline for that).
+# Sampling follows https://unsloth.ai/docs/models/inkling-2-mini
+# Optional speedup: download dspark-Inkling-2-Mini-Q8_0.gguf and add
+#   --model-draft <path> --spec-type draft-dspark --spec-draft-n-max 2 --n-gpu-layers-draft 99
+function _agent_serve_inkling() {
+  local ctx="$1"
+  local port="${2:-8082}"
+  local model="unsloth/Inkling-2-Mini-GGUF:UD-IQ3_XXS"
+
+  _unsloth_llama_server \
     -hf "$model" \
+    --offline \
+    --alias inkling-2-mini \
     --port "$port" \
     -fitt 1024 \
-    -c 65536 \
+    -c "$ctx" \
     -n 16384 \
     -fa on \
     -np 1 \
     -ctk q8_0 \
     -ctv q8_0 \
-    -ctkd q8_0 \
-    -ctvd q8_0 \
     -ctxcp 64 \
     -b 2048 \
     -ub 2048 \
     -lm none \
     --no-mmproj \
-    --spec-type draft-mtp \
-    --spec-draft-n-max 3 \
-    --spec-draft-p-min 0.7 \
-    --reasoning on \
-    --chat-template-kwargs '{"enable_thinking": true}' \
     --temp 1.0 \
-    --top-p 0.95 \
-    --top-k 64
+    --top-p 1.0 \
+    --top-k 0 \
+    --min-p 0.0
 }
 
-function agent-serve-128k() {
-  local model="unsloth/gemma-4-26B-A4B-it-qat-GGUF:UD-Q4_K_XL"
-  local port="${1:-8082}"
-  local server="${UNSLOTH_LLAMA_SERVER:-$HOME/.unsloth/llama.cpp/build/bin/llama-server}"
+# Default: 64k leaves ~1.4 GB VRAM free on a 16 GB RX 9070 XT (128k leaves ~330 MiB).
+function agent-serve() { _agent_serve_inkling 65536 "$@" }
 
-  "$server" \
-    -hf "$model" \
-    --port "$port" \
-    -fitt 1024 \
-    -c 131072 \
-    -n 16384 \
-    -fa on \
-    -np 1 \
-    -ctk q8_0 \
-    -ctv q8_0 \
-    -ctkd q8_0 \
-    -ctvd q8_0 \
-    -ctxcp 64 \
-    -b 2048 \
-    -ub 2048 \
-    -lm none \
-    --no-mmproj \
-    --spec-type draft-mtp \
-    --spec-draft-n-max 2 \
-    --spec-draft-p-min 0.7 \
-    --reasoning on \
-    --temp 1.0 \
-    --top-p 0.95 \
-    --top-k 64
-}
+function agent-serve-64k() { _agent_serve_inkling 65536 "$@" }
+
+function agent-serve-128k() { _agent_serve_inkling 131072 "$@" }
