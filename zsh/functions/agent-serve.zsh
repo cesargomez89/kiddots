@@ -59,9 +59,10 @@ function _unsloth_llama_server() {
 # Sampling follows https://unsloth.ai/docs/models/inkling-2-mini
 # Optional speedup: download dspark-Inkling-2-Mini-Q8_0.gguf and add
 #   --model-draft <path> --spec-type draft-dspark --spec-draft-n-max 2 --n-gpu-layers-draft 99
-# -ub 256 is deliberate: with -ub 512 or more, the Unsloth ROCm build aborts in
-# launch_mm_ids_counting_sort ("operation cannot be performed in the present
-# state") on long prompts (RX 9070 XT). 256 and 384 were stable at ~490-530 tok/s.
+# -ub 512 suits the Vulkan build (fastest: ~1300 tok/s prompt, 2 GB VRAM free;
+# 2048 slows generation). The ROCm build aborts in launch_mm_ids_counting_sort
+# at -ub 512 or more on long prompts (RX 9070 XT): use 256 if you switch back.
+# Vulkan needs libvulkan.so.1 (nix-ld libraries in dotflakes), else it runs on CPU.
 function _agent_serve_inkling() {
   local ctx="$1"
   local port="${2:-8082}"
@@ -81,7 +82,7 @@ function _agent_serve_inkling() {
     -ctv q8_0 \
     -ctxcp 64 \
     -b 2048 \
-    -ub 256 \
+    -ub 512 \
     -lm none \
     --no-mmproj \
     --temp 1.0 \
