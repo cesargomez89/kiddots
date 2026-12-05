@@ -91,15 +91,80 @@ function _agent_serve_inkling() {
     --min-p 0.0
 }
 
+# True when a GGUF whose name starts with $2 is in the local HF or llama.cpp
+# cache of repo $1 (for example unsloth/Inkling-2-Mini-GGUF, Inkling-2-Mini-).
+function _agent_serve_cached() {
+  local hub="${HF_HUB_CACHE:-${HF_HOME:-$HOME/.cache/huggingface}/hub}"
+  local files=(
+    "$hub"/models--"${1//\//--}"/snapshots/*/"$2"*.gguf(N)
+    "${LLAMA_CACHE:-/nonexistent}"/"$2"*.gguf(N)
+  )
+  (( ${#files} ))
+}
+
+# Gemma 4 26B-A4B (MoE, 4B active, QAT) is the macOS default: Inkling's looped
+# layers fall back to the CPU on Metal (114 graph splits), so it ran 3-4x slower
+# there. Measured on an M5 24 GB: ~45 tok/s generation, ~900 tok/s prompt.
+# Sampling follows Google's Gemma recommendations (temp 1.0, top-p 0.95, top-k 64).
+# -ub 2048 is fastest on Metal; -fitt 2048 leaves room for the OS (the GPU can
+# wire about 75% of unified memory).
+function _agent_serve_gemma() {
+  local ctx="$1"
+  local port="${2:-8082}"
+  local repo="unsloth/gemma-4-26B-A4B-it-qat-GGUF"
+  local offline=()
+  _agent_serve_cached "$repo" "gemma-4-26B-A4B-it-qat-UD" && offline=(--offline)
+
+  _unsloth_llama_server \
+    -hf "$repo:UD-Q4_K_XL" \
+    "${offline[@]}" \
+    --alias gemma-4-26b-a4b \
+    --port "$port" \
+    -fitt 2048 \
+    -c "$ctx" \
+    -n 16384 \
+    -fa on \
+    -np 1 \
+    -ctk q8_0 \
+    -ctv q8_0 \
+    -ctxcp 64 \
+    -b 2048 \
+    -ub 2048 \
+    -lm none \
+    --no-mmproj \
+    --reasoning on \
+    --chat-template-kwargs '{"enable_thinking": true}' \
+    --temp 1.0 \
+    --top-p 0.95 \
+    --top-k 64
+}
+
 # Usage: agent-serve [64k|128k|<N>k] [port]   (default: 64k, port 8082)
-# 64k leaves ~1.4 GB VRAM free on a 16 GB RX 9070 XT; 128k leaves ~330 MiB.
+# Serves Inkling when its GGUF is cached (the Linux box), otherwise Gemma.
+# Force one with AGENT_SERVE_MODEL=inkling|gemma.
+# Inkling on Linux: 64k leaves ~1.4 GB VRAM free on a 16 GB RX 9070 XT; 128k
+# leaves ~330 MiB.
 function agent-serve() {
   local ctx=65536
   if [[ "$1" =~ '^([0-9]+)k$' ]]; then
     ctx=$(( match[1] * 1024 ))
     shift
   fi
-  _agent_serve_inkling "$ctx" "$@"
+
+  local which="${AGENT_SERVE_MODEL:-}"
+  if [[ -z "$which" ]]; then
+    if _agent_serve_cached unsloth/Inkling-2-Mini-GGUF Inkling-2-Mini-; then
+      which=inkling
+    else
+      which=gemma
+    fi
+  fi
+
+  case "$which" in
+    inkling) _agent_serve_inkling "$ctx" "$@" ;;
+    gemma) _agent_serve_gemma "$ctx" "$@" ;;
+    *) print -u2 "agent-serve: unknown AGENT_SERVE_MODEL '$which' (inkling|gemma)"; return 1 ;;
+  esac
 }
 
 function agent-serve-64k() { agent-serve 64k "$@" }
