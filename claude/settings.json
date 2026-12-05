@@ -87,7 +87,8 @@
     "observability@synced": false,
     "release@synced": false,
     "development@synced": false,
-    "ruby-lsp@claude-plugins-official": true
+    "ruby-lsp@claude-plugins-official": true,
+    "engineering@synced": false
   },
   "extraKnownMarketplaces": {
     "ai-market": {
