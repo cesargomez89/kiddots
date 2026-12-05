@@ -18,6 +18,14 @@
           "contextWindow": 65536,
           "maxTokens": 16384,
           "input": ["text"],
+        },
+        {
+          "id": "gemma-4-26b-a4b",
+          "name": "Gemma 4 26B A4B QAT (Local)",
+          "reasoning": true,
+          "contextWindow": 65536,
+          "maxTokens": 16384,
+          "input": ["text"],
         }
       ]
     }
